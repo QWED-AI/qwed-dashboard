@@ -11,7 +11,7 @@ export function ProofEvidenceCheck({ evidence }: Readonly<{ evidence: ProofEvide
   const check = useMutation({
     mutationFn: ({ text, proofRef }: { text: string; proofRef: string }) => rebuildProofRef(text, proofRef),
   });
-  // A refresh can bring other evidence: a result for the earlier text is not shown for it.
+  // A refresh can bring other evidence: neither a result nor a failure for the earlier text is shown for it.
   const current =
     'text' in evidence && check.variables?.text === evidence.text && check.variables.proofRef === evidence.proofRef;
   const found = current ? check.data : undefined;
@@ -39,7 +39,7 @@ export function ProofEvidenceCheck({ evidence }: Readonly<{ evidence: ProofEvide
         </>
       )}
 
-      {check.isError && (
+      {current && check.isError && (
         <p className="alert" role="alert">
           The proof_ref could not be rebuilt.
         </p>

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { demoApi } from '../api/demo';
 import type { AuditLog } from '../api/types';
+import type { ProofEvidence } from '../lib/proofEvidence';
 import { renderApp } from '../test/render';
 import { ProofEvidenceCheck } from './ProofEvidenceCheck';
 
@@ -73,17 +74,39 @@ describe('the evidence on a record (#120)', () => {
     expect(within(screen.getByRole('region', { name: 'Evidence text' })).getByText(TEXT)).toBeTruthy();
   });
 
+  it('shows evidence of many lines exactly, without an element for each line', async () => {
+    const text = `\n a\r\n${'\n'.repeat(60_000)}b `;
+    await open(row({ proof_evidence: text }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Evidence' }));
+    const box = screen.getByRole('region', { name: 'Evidence text' });
+    expect(box.textContent).toBe(text);
+    expect(box.querySelectorAll('*').length).toBeLessThan(5);
+  });
+
+  /** The card, with buttons that replace its evidence or take it away, as a refresh of the record can. */
+  function Refreshed() {
+    const [evidence, setEvidence] = useState<ProofEvidence>({ text: TEXT, proofRef: REF });
+    return (
+      <>
+        <button type="button" onClick={() => setEvidence({ text: `${TEXT} `, proofRef: REF })}>Refresh</button>
+        <button type="button" onClick={() => setEvidence({ missing: 'Gone.' })}>Remove</button>
+        <ProofEvidenceCheck evidence={evidence} />
+      </>
+    );
+  }
+
+  it.each(['Refresh', 'Remove'])('does not show a failure for earlier evidence after: %s', async (change) => {
+    vi.spyOn(globalThis.crypto.subtle, 'digest').mockRejectedValue(new Error('failed'));
+    const user = userEvent.setup();
+    renderApp(<Refreshed />);
+    await user.click(screen.getByRole('button', { name: 'Rebuild the proof_ref' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('The proof_ref could not be rebuilt.');
+    await user.click(screen.getByRole('button', { name: change }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('does not show a result for evidence a refresh replaced', async () => {
     const user = userEvent.setup();
-    function Refreshed() {
-      const [text, setText] = useState(TEXT);
-      return (
-        <>
-          <button type="button" onClick={() => setText(`${TEXT} `)}>Refresh</button>
-          <ProofEvidenceCheck evidence={{ text, proofRef: REF }} />
-        </>
-      );
-    }
     renderApp(<Refreshed />);
     await user.click(screen.getByRole('button', { name: 'Rebuild the proof_ref' }));
     await screen.findByText('The evidence gives this proof_ref.');

@@ -1769,6 +1769,15 @@ a.btn {
   box-shadow: inset 0 0 0 1px var(--line);
   padding: 10px 0;
 }
+.evidence {
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
 .ln {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);

@@ -210,7 +210,10 @@ function Evidence({ evidence }: Readonly<{ evidence: ProofEvidence }>) {
       <p className="sub" style={{ fontSize: 12.5, marginBottom: 10 }}>
         The text the engine’s proof_ref is the SHA-256 of, exactly as the server returned it.
       </p>
-      <JsonView value={null} fallback={evidence.text} label="Evidence text" />
+      {/* One piece of text: with an element for each line, as JsonView draws, long evidence could stall the page. */}
+      <section className="code-box evidence" aria-label="Evidence text">
+        {evidence.text}
+      </section>
     </>
   );
 }
