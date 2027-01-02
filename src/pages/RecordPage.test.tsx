@@ -274,6 +274,39 @@ describe('RecordPage', () => {
         expect(card.getByText(/the expression 0\.15 \* 240, which the model translated the request into/)).toBeTruthy();
       });
 
+      it('compares a 1.1 token with the signed-in organisation and the record’s version (#118)', async () => {
+        const { privateKey, jwk } = await keyPair(KID);
+        const { row } = await attestedRow();
+        const token = await signAttestation(privateKey, {
+          kid: KID,
+          request: REQUEST,
+          now: Date.now() / 1000,
+          qwed: { version: '1.1', verifier_version: '22.0.0', audience: 'org:7', proof_encoding: 'canonical-json-1' },
+        });
+        vi.spyOn(demoApi, 'getLog').mockResolvedValue({
+          ...row,
+          verification_result: JSON.stringify({ status: 'VERIFIED', agent_message: 'ok', proof_ref: 'sha256:7fa3', attestation: token }),
+          verifier_version: '22.0.0',
+        });
+        vi.spyOn(demoApi, 'getJwks').mockResolvedValue({ keys: [jwk] });
+        const user = userEvent.setup();
+        const check = async (org_id: string) => {
+          renderApp(<App />, { route: '/records/1', user: { org_id } });
+          const card = await region('Attestation');
+          await user.click(card.getByRole('button', { name: 'Check attestation' }));
+          return card;
+        };
+
+        const own = await check('7');
+        expect(await own.findByText('The attestation checks out: the server signed it, and it matches this record.')).toBeTruthy();
+        expect(own.getByText('Decided by the record’s QWED version')).toBeTruthy();
+        cleanup();
+
+        const other = await check('8');
+        expect(await other.findByText('The server signed this attestation, but it does not match this record.')).toBeTruthy();
+        expect(other.getByText('The attestation was issued to org:7; you are signed in to org:8.')).toBeTruthy();
+      });
+
       it('says when the server no longer has the key', async () => {
         const { row } = await attestedRow();
         vi.spyOn(demoApi, 'getLog').mockResolvedValue(row);

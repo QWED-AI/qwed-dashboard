@@ -3,8 +3,8 @@ import type { Jwk, Jwks, Verdict } from '../api/types';
 // Checks the attestation a record stored (#39): the JWT the server signs for a
 // VERIFIED result. It runs in the browser with the server's public keys, the
 // way any consumer can check one: the ES256 signature, the header type, the
-// issuer, the expiry, and whether the claims agree with what the record
-// stored. It reports what it found; it never works out a verdict or an
+// issuer, the expiry, the token's format (#118), and whether the claims agree
+// with what the record stored. It reports what it found; it never works out a verdict or an
 // admission.
 
 /** The header type of a verdict's attestation (qwed-verification attestation.py). */
@@ -14,7 +14,7 @@ export type CheckState = 'pass' | 'fail' | 'unknown';
 
 export interface AttestationItem {
   /** `document` is a Verification Context document's signature only (#54). */
-  id: 'signature' | 'issuer' | 'request' | 'document' | 'verdict' | 'proof' | 'admission' | 'expiry';
+  id: 'signature' | 'issuer' | 'format' | 'audience' | 'verifier' | 'request' | 'document' | 'verdict' | 'proof' | 'admission' | 'expiry';
   label: string;
   state: CheckState;
   detail: string;
@@ -38,6 +38,10 @@ export interface StoredFacts {
   proofRef: string | null;
   /** The admission word as the server stored it: ADMIT, or BLOCKED for DENY. */
   admissionWord: string | null;
+  /** The QWED version that wrote the record, or null when it was not recorded. */
+  verifierVersion: string | null;
+  /** The signed-in user's organisation, whose records these are; the server sends its number as text. */
+  organisationId: string | null;
   /** For a natural-language verdict, the expression the attestation is about instead of the request. */
   translatedExpression?: string | null;
 }
@@ -130,6 +134,67 @@ export interface Decoded {
   claims: Obj;
   signingInput: string;
   signature: string;
+}
+
+// The formats of a verdict's token, by its qwed.version (qwed-verification
+// core/attestation_formats.py). A token of any other version is refused: what
+// its claims mean is not known here. 1.0 is what servers before 15.0.0 sign.
+const V1_0 = '1.0';
+const V1_1 = '1.1';
+
+// Both as the server reads them: X.Y.Z with no leading zero, and an
+// organisation's number, with nothing before or after.
+const VERIFIER_VERSION = /^(?:0|[1-9]\d{0,5})(?:\.(?:0|[1-9]\d{0,5})){2}$/;
+const ORGANISATION_NUMBER = /^[1-9]\d{0,17}$/;
+const AUDIENCE = /^org:[1-9]\d{0,17}$/;
+
+/** Why a verdict token's claims are not of a format the dashboard knows, or null when they are. */
+function formatProblem(qwed: Obj): string | null {
+  const { version } = qwed;
+  if (version === V1_0) return null;
+  if (version !== V1_1) {
+    const named = typeof version === 'string' ? `version ${JSON.stringify(version)}` : 'no version it can read';
+    return `The dashboard does not know this attestation’s format (${named}), so it cannot check it. It knows ${V1_0} and ${V1_1}.`;
+  }
+  if (!VERIFIER_VERSION.test(str(qwed.verifier_version) ?? '')) {
+    return 'The stored attestation is not a valid 1.1 attestation: it does not name the QWED version that decided it.';
+  }
+  if ('audience' in qwed && !AUDIENCE.test(str(qwed.audience) ?? '')) {
+    return 'The stored attestation is not a valid 1.1 attestation: the audience it names is not an organisation.';
+  }
+  return null;
+}
+
+/** Whether the token was issued to the signed-in organisation. */
+function audienceItem(claim: string | null, organisationId: string | null): AttestationItem {
+  const item = (state: CheckState, detail: string): AttestationItem => ({ id: 'audience', label: 'Issued to your organisation', state, detail });
+  if (claim === null) return item('unknown', 'The attestation does not state an organisation.');
+  if (organisationId === null || !ORGANISATION_NUMBER.test(organisationId)) {
+    return item('unknown', `The attestation was issued to ${claim}. The dashboard does not know your organisation’s number.`);
+  }
+  const own = `org:${organisationId}`;
+  if (claim === own) return item('pass', claim);
+  return item('fail', `The attestation was issued to ${claim}; you are signed in to ${own}.`);
+}
+
+/**
+ * What the token's format lets it state. A 1.0 token has no claim for the
+ * QWED version or the organisation, so there is nothing to compare, and that
+ * leaves no check undone. The server reads those claims from a 1.1 token only.
+ */
+function formatItems(qwed: Obj, stored: StoredFacts): AttestationItem[] {
+  const label = 'A format the dashboard knows';
+  if (qwed.version === V1_0) {
+    const detail = 'Version 1.0, which does not state the QWED version that decided the result or the organisation it was issued to.';
+    return [{ id: 'format', label, state: 'pass', detail }];
+  }
+  const encoding = str(qwed.proof_encoding);
+  const proof = encoding === null ? 'It does not state how the proof_ref was computed.' : `The proof_ref was computed as ${encoding}.`;
+  return [
+    { id: 'format', label, state: 'pass', detail: `Version 1.1. ${proof}` },
+    audienceItem(str(qwed.audience), stored.organisationId),
+    compare('verifier', 'Decided by the record’s QWED version', str(qwed.verifier_version), stored.verifierVersion, 'a QWED version'),
+  ];
 }
 
 /** The token's parts, or why it cannot be checked: `type` is the header typ it must have, `kind` names it. */
@@ -225,10 +290,14 @@ export async function checkAttestation(
   if (typeof decoded === 'string') return failed(decoded);
 
   const { header, claims } = decoded;
+  // A QWED server names no critical extension; one the check does not know must not be ignored.
+  if ('crit' in header) return failed('The attestation names a critical header extension the dashboard does not support.');
   const kid = str(header.kid);
   const issuer = str(claims.iss);
   const expiresAt = seconds(claims.exp);
   const qwed = isObj(claims.qwed) ? claims.qwed : {};
+  const problem = formatProblem(qwed);
+  if (problem !== null) return failed(problem);
   const result = isObj(qwed.result) ? qwed.result : {};
   const { key, keyOwner } = keyOf(jwks, kid);
 
@@ -236,6 +305,7 @@ export async function checkAttestation(
   const items: AttestationItem[] = [
     signature,
     compare('issuer', 'Issued by the key’s owner', issuer, keyOwner, 'an issuer'),
+    ...formatItems(qwed, stored),
     await requestItem(subtle, str(claims.sub), stored, signature.state === 'pass'),
     compare('verdict', 'States the stored verdict', str(result.status), stored.verdict, 'a verdict'),
     compare('proof', 'States the stored proof_ref', str(qwed.proof_hash), stored.proofRef, 'a proof_ref'),
