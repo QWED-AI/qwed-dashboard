@@ -4,8 +4,8 @@ import type { ActivitySummary } from '../api/types';
 import { useSession } from '../auth/session';
 import { formatUtcDay, parseUtc } from '../lib/format';
 import { typeLabel } from '../lib/securityEvents';
-import { describeError } from '../lib/useAuthedQuery';
-import { signOutOnExpiredSession, TrailResult } from './ChainTrail';
+import { describeError, useSignOutOn401 } from '../lib/useAuthedQuery';
+import { TrailResult } from './ChainTrail';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -70,8 +70,8 @@ export function ActivitySummaryCard() {
   const { api, token, user, signOut } = useSession();
   const summary = useMutation({
     mutationFn: (args: { token: string; orgId: string }) => api.activitySummary(args.token, args.orgId),
-    onError: (err) => signOutOnExpiredSession(err, signOut),
   });
+  useSignOutOn401(summary.error, signOut);
   const ready = token && user ? { token, orgId: user.org_id } : null;
   let label = 'Load the 90-day summary';
   if (summary.isPending) label = 'Loading…';

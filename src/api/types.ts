@@ -270,6 +270,28 @@ export interface TrailCheck {
 }
 
 /**
+ * GET /audit/checkpoint (qwed-verification 16.0.0, #578): a signed note of the
+ * newest chained entry and how many entries there are up to it. The fields
+ * beside the token repeat what it signs.
+ */
+export interface AuditCheckpoint {
+  checkpoint: string;
+  audience: string;
+  head: { id: string; entry_hash: string };
+  entries: number;
+  /** Seconds since the epoch. */
+  issued_at: number;
+}
+
+/** POST /audit/checkpoint/check (#578): whether the trail still holds a kept checkpoint, and if not why. */
+export interface CheckpointCheck {
+  holds: boolean;
+  reason: string | null;
+  /** Whether every chained entry verifies now; null when the server did not get as far as checking. */
+  trail_verifies: boolean | null;
+}
+
+/**
  * GET /admin/compliance/report/soc2/{org_id}: the security activity summary
  * (#476), for a signed-in owner or admin since #485. Every value is counted
  * by the server over the last 90 days. In the server's own words, it is not

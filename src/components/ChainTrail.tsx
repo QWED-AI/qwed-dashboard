@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { ApiError, sessionNotAccepted } from '../api/http';
 import type { ComplianceAuth, TrailCheck } from '../api/types';
 import { useSession } from '../auth/session';
-import { describeError } from '../lib/useAuthedQuery';
+import { describeError, useSignOutOn401 } from '../lib/useAuthedQuery';
 
 // Shown at most; the server says how many there were.
 const SHOWN_ERRORS = 5;
@@ -102,11 +102,6 @@ export function TrailResult({ trail }: Readonly<{ trail: TrailCheck }>) {
   );
 }
 
-/** Signs out on a 401 that is not an older server refusing the session. */
-export function signOutOnExpiredSession(err: unknown, signOut: () => void) {
-  if (err instanceof ApiError && err.status === 401 && !sessionNotAccepted(err)) signOut();
-}
-
 /**
  * Checks every audit entry of the organisation, on request
  * (GET /admin/compliance/verify-trail, #485). It runs only when asked: the
@@ -119,8 +114,8 @@ export function ChainTrail() {
   const { api, token, signOut } = useSession();
   const trail = useMutation({
     mutationFn: (auth: ComplianceAuth) => api.verifyTrail(auth),
-    onError: (err) => signOutOnExpiredSession(err, signOut),
   });
+  useSignOutOn401(trail.error, signOut);
   const auth: ComplianceAuth | null = token ? { session: token } : null;
   let label = 'Check the whole chain';
   if (trail.isPending) label = 'Checking…';

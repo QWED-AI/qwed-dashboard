@@ -3,6 +3,7 @@ import type {
   ApiKeyCreated,
   ApiKeyItem,
   ApiKeyRotated,
+  AuditCheckpoint,
   AuditLog,
   AuditLogList,
   AgentActivity,
@@ -10,6 +11,7 @@ import type {
   OrgUser,
   ThreatSummary,
   AuditLogPage,
+  CheckpointCheck,
   ComplianceAuth,
   EntryCheck,
   Jwks,
@@ -175,6 +177,20 @@ export const httpApi = {
   /** Checks every audit entry of the organisation (#485); open-ended without a period. */
   verifyTrail(auth: ComplianceAuth): Promise<TrailCheck> {
     return request('/admin/compliance/verify-trail', { headers: complianceHeaders(auth) });
+  },
+
+  /** A signed checkpoint of the audit chain's newest entry (#119). Owners and admins; a server before qwed-verification 16.0.0 answers 404. */
+  getCheckpoint(token: string): Promise<AuditCheckpoint> {
+    return request('/audit/checkpoint', { headers: bearer(token) });
+  },
+
+  /** Whether the trail still holds a kept checkpoint, checked as of `at`, when it was issued (#119). */
+  checkCheckpoint(token: string, checkpoint: string, at: number): Promise<CheckpointCheck> {
+    return request('/audit/checkpoint/check', {
+      method: 'POST',
+      headers: { ...bearer(token), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ checkpoint, at }),
+    });
   },
 
   /**

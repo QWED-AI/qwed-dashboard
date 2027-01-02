@@ -1,3 +1,4 @@
+import { downloadFile } from './download';
 import type { LedgerRecord } from './result';
 
 // The ledger as a CSV file, built in the browser from the records it has
@@ -79,11 +80,5 @@ export function ledgerCsv(records: readonly LedgerRecord[]): string {
 
 /** Saves the records as a CSV file. The byte order mark lets spreadsheets read it as UTF-8. */
 export function downloadLedgerCsv(records: readonly LedgerRecord[], now: Date = new Date()): void {
-  const blob = new Blob(['﻿', ledgerCsv(records)], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `qwed-ledger-${now.toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadFile(['﻿', ledgerCsv(records)], 'text/csv;charset=utf-8', `qwed-ledger-${now.toISOString().slice(0, 10)}.csv`);
 }

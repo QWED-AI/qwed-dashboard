@@ -4,6 +4,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+- **Audit checkpoint** (#119), on the Overview, with qwed-verification 16.0.0 or later. It gets a signed note of the audit chain's newest entry to download and keep, and asks the server whether the trail still holds a kept one. That shows when the newest entries were removed, which the whole-chain check cannot. A file that is not a checkpoint is refused before anything is sent.
+- **A late answer no longer signs out the wrong session.** When a request from a session that had ended was refused after someone else signed in on the same tab, the new session was signed out too.
 - **The attestation check reads the token's format** (#118). It knows formats 1.0 and 1.1, and refuses any other rather than saying it checks out. For a 1.1 token, which qwed-verification signs since 15.0.0, it also compares the organisation the token was issued to with yours, and the QWED version that decided the result with the record's. A 1.0 token states neither, and its check is as before.
 - **Sample-only builds.** A build with `VITE_SAMPLE_ONLY=true` offers the sample data only. Its sign-in page has no sign-in form and no link to create an owner, and the session refuses a sign-in. The hosted preview at https://demo.qwedai.tech is built so, from a new `netlify.toml`. Local and self-hosted builds are unchanged.
 

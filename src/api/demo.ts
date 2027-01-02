@@ -6,7 +6,9 @@ import type {
   ApiKeyCreated,
   ApiKeyItem,
   ApiKeyRotated,
+  AuditCheckpoint,
   AuditLog,
+  CheckpointCheck,
   EntryCheck,
   AgentActivity,
   AgentSummary,
@@ -610,6 +612,16 @@ export const demoApi: QwedApi = {
   async verifyTrail(): Promise<TrailCheck> {
     await wait(400);
     return sampleTrail('whole');
+  },
+  // As the server answers for this trail: entry 1037 fails its check, so no
+  // checkpoint is made, and no kept one was signed with the sample's key.
+  async getCheckpoint(): Promise<AuditCheckpoint> {
+    await wait(300);
+    throw new ApiError(409, 'audit_trail_does_not_verify');
+  },
+  async checkCheckpoint(): Promise<CheckpointCheck> {
+    await wait(300);
+    return { holds: false, reason: 'checkpoint_invalid', trail_verifies: null };
   },
   // The sample period ends with the newest sample row, so every sample row
   // and event falls inside its 90 days.

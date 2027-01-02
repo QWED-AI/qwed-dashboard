@@ -9,6 +9,7 @@ import { JsonView } from '../components/JsonView';
 import { RefreshError } from '../components/RefreshError';
 import { Shell } from '../components/Shell';
 import { VerdictChip } from '../components/VerdictChip';
+import { downloadFile } from '../lib/download';
 import { formatUtcLong } from '../lib/format';
 import { attestationVerdictLabel, isServerNotice, toRecord, type AttestationBlock, type ParsedResult } from '../lib/result';
 import { describeError, useAuthedQuery } from '../lib/useAuthedQuery';
@@ -131,13 +132,7 @@ type TabId = (typeof TABS)[number]['id'];
 
 /** Saves the record, as the server returned it, as a JSON file. */
 function downloadRecord(log: AuditLog) {
-  const blob = new Blob([JSON.stringify(log, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `qwed-record-${log.id}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadFile([JSON.stringify(log, null, 2)], 'application/json', `qwed-record-${log.id}.json`);
 }
 
 function CopyId({ id }: Readonly<{ id: string }>) {

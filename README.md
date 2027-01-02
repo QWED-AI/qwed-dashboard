@@ -140,6 +140,7 @@ The zip holds one folder with the built site. It was built without `VITE_QWED_AP
 | Rotate a key (API keys) | `POST /admin/keys/rotate?key_id={id}` | session token, on a server with [#505](https://github.com/QWED-AI/qwed-verification/issues/505) |
 | Audit chain entry check | `GET /admin/compliance/verify/{id}` | session token of an owner or admin |
 | Whole-chain check (Overview) | `GET /admin/compliance/verify-trail` | session token of an owner or admin |
+| Audit checkpoint (Overview, on request) | `GET /audit/checkpoint`, `POST /audit/checkpoint/check` | session token of an owner or admin, on qwed-verification 16.0.0 or later |
 | 90-day activity summary (Overview, on request) | `GET /admin/compliance/report/soc2/{org_id}` | session token of an owner or admin |
 | Agents | `GET /agents`, `GET /agents/{id}/activity?limit=` | session token of an owner or admin, on a server with [#527](https://github.com/QWED-AI/qwed-verification/issues/527) |
 | Members | `GET /auth/users` | session token of an owner or admin, on a server with [#507](https://github.com/QWED-AI/qwed-verification/issues/507) |
