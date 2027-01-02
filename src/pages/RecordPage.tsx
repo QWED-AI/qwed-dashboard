@@ -6,11 +6,13 @@ import { DocumentSignatureCheck } from '../components/DocumentSignatureCheck';
 import { ChainCheck } from '../components/ChainCheck';
 import { Icon } from '../components/Icon';
 import { JsonView } from '../components/JsonView';
+import { ProofEvidenceCheck } from '../components/ProofEvidenceCheck';
 import { RefreshError } from '../components/RefreshError';
 import { Shell } from '../components/Shell';
 import { VerdictChip } from '../components/VerdictChip';
 import { downloadFile } from '../lib/download';
 import { formatUtcLong } from '../lib/format';
+import { engineVersionsLabel, readProofEvidence, type ProofEvidence } from '../lib/proofEvidence';
 import { attestationVerdictLabel, isServerNotice, toRecord, type AttestationBlock, type ParsedResult } from '../lib/result';
 import { describeError, useAuthedQuery } from '../lib/useAuthedQuery';
 
@@ -126,6 +128,7 @@ function AttestationCard({ block }: Readonly<{ block: AttestationBlock }>) {
 
 const TABS = [
   { id: 'result', label: 'Stored result' },
+  { id: 'evidence', label: 'Evidence' },
   { id: 'entry', label: 'Audit entry' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
@@ -162,7 +165,7 @@ function CopyId({ id }: Readonly<{ id: string }>) {
 }
 
 function Tabs({ tab, onChange }: Readonly<{ tab: TabId; onChange: (t: TabId) => void }>) {
-  const refs = useRef<Record<TabId, HTMLButtonElement | null>>({ result: null, entry: null });
+  const refs = useRef<Record<TabId, HTMLButtonElement | null>>({ result: null, evidence: null, entry: null });
   function onKey(e: KeyboardEvent) {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     // Alt+Arrow is back and forward in some browsers; leave modified keys alone.
@@ -196,6 +199,22 @@ function Tabs({ tab, onChange }: Readonly<{ tab: TabId; onChange: (t: TabId) => 
         </button>
       ))}
     </div>
+  );
+}
+
+/** The evidence, exactly as the server returned it: laid out again, it would no longer be the text that was hashed. */
+function Evidence({ evidence }: Readonly<{ evidence: ProofEvidence }>) {
+  if ('missing' in evidence) return <p className="sub">{evidence.missing}</p>;
+  return (
+    <>
+      <p className="sub" style={{ fontSize: 12.5, marginBottom: 10 }}>
+        The text the engine’s proof_ref is the SHA-256 of, exactly as the server returned it.
+      </p>
+      {/* One piece of text: with an element for each line, as JsonView draws, long evidence could stall the page. */}
+      <section className="code-box evidence" aria-label="Evidence text">
+        {evidence.text}
+      </section>
+    </>
   );
 }
 
@@ -381,6 +400,7 @@ export function RecordPage() {
   const data = log.data;
   const r = toRecord(data);
   const { result } = r;
+  const evidence = readProofEvidence(data, r);
   const multiline = r.query.includes('\n');
   let next = NEXT[result.verdict ?? 'none'];
   if (result.attestationBlock) next = NEXT_ATTESTATION;
@@ -448,6 +468,12 @@ export function RecordPage() {
                 </dd>
               </div>
             )}
+            <div className="meta">
+              <dt className="k">Engine versions</dt>
+              <dd className="v mono" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+                {engineVersionsLabel(data.engine_versions)}
+              </dd>
+            </div>
           </dl>
           {noKey && (
             <p className="hint" style={{ margin: '10px 0 0' }}>
@@ -462,16 +488,16 @@ export function RecordPage() {
         <section className="main" aria-label="Record">
           <Tabs tab={tab} onChange={setTab} />
           <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-            {tab === 'result' ? (
+            {tab === 'result' && (
               <>
                 <p className="sub" style={{ fontSize: 12.5, marginBottom: 10 }}>
                   The result the verifier returned, exactly as the server stored it in the audit row.
                 </p>
                 <JsonView value={result.value} fallback={r.raw} label="Stored result JSON" />
               </>
-            ) : (
-              <AuditEntry log={data} />
             )}
+            {tab === 'evidence' && <Evidence evidence={evidence} />}
+            {tab === 'entry' && <AuditEntry log={data} />}
           </div>
         </section>
 
@@ -506,6 +532,7 @@ export function RecordPage() {
           </section>
 
           <Checks result={result} />
+          <ProofEvidenceCheck key={`evidence-${r.id}`} evidence={evidence} />
           {/* The server signs VERIFIED results, so a VERIFIED one without a signature says so (#39). A
               Verification Context document carries its own signature instead (#54). */}
           {/* Keyed by the record, so a check run on one record never shows on another. Each key also names

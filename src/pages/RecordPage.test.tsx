@@ -504,6 +504,10 @@ describe('RecordPage', () => {
       renderApp(<App />, { route: '/records/1037' });
       await user.click(await screen.findByRole('tab', { name: 'Stored result' }));
       await user.keyboard('{ArrowRight}');
+      const evidence = screen.getByRole('tab', { name: 'Evidence' });
+      expect(evidence.getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement).toBe(evidence);
+      await user.keyboard('{ArrowRight}');
       const entry = screen.getByRole('tab', { name: 'Audit entry' });
       expect(entry.getAttribute('aria-selected')).toBe('true');
       expect(document.activeElement).toBe(entry);

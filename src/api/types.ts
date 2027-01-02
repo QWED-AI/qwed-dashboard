@@ -56,6 +56,19 @@ export interface AuditLog {
   /** The server version that wrote the row; null before #484. */
   verifier_version?: string | null;
   /**
+   * The engine releases installed in the server that wrote the row, as JSON
+   * text (qwed-verification 16.0.0); null on a row written before.
+   */
+  engine_versions?: string | null;
+  /**
+   * The text the row's proof_ref is the SHA-256 of. Detail route only
+   * (qwed-verification 16.0.0). Null where the row has no proof_ref, where the
+   * text was too long to store, and on a row written before.
+   */
+  proof_evidence?: string | null;
+  /** The evidence's length in characters, also when it was too long to store. */
+  proof_evidence_chars?: number | null;
+  /**
    * The admission the row's route decided (#307): "ADMIT" or "BLOCKED" on the
    * verify routes, "ADMIT" or "DENY" on /verification-context/from-diagnostic,
    * null where the route decides none or on a row written before it was stored.
