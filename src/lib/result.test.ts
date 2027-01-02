@@ -421,3 +421,14 @@ describe('the translated expression of a natural-language verdict (#85)', () => 
     expect(r.translatedExpression).toBe('0.2 * 50');
   });
 });
+
+describe('the version that wrote the row (#118)', () => {
+  const row = { id: '1', request_input: 'q', verification_result: '{}', engine_used: 'MATH', status: 'blocked', created_at: '2026-10-21T10:00:00' };
+
+  it('keeps it, and reads an absent, null or empty one as not recorded', () => {
+    expect(toRecord({ ...row, verifier_version: '22.0.0' }).verifierVersion).toBe('22.0.0');
+    expect(toRecord(row).verifierVersion).toBeNull();
+    expect(toRecord({ ...row, verifier_version: null }).verifierVersion).toBeNull();
+    expect(toRecord({ ...row, verifier_version: '' }).verifierVersion).toBeNull();
+  });
+});

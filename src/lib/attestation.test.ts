@@ -212,6 +212,15 @@ describe('checkAttestation, on the token’s format', () => {
     expect(attestationHeadline(r)).toBe(CHECKS_OUT);
   });
 
+  it.each(['canonical-json-2', 'Canonical-JSON-1', '', null, 1])('says it does not know a proof_ref computed as %j', async (proof_encoding) => {
+    const r = await check({ ...V1_1, proof_encoding });
+    expect(detail(r, 'format')).toBe(
+      `Version 1.1. It says the proof_ref was computed as ${JSON.stringify(proof_encoding)}, which the dashboard does not know.`,
+    );
+    // The proof_ref the token states is still compared with the record's.
+    expect(states(r)).toMatchObject({ format: 'pass', proof: 'pass' });
+  });
+
   it('does not call a 1.0 token incomplete for claims its format never had', async () => {
     const r = await check({ version: '1.0' });
     expect(states(r)).not.toHaveProperty('audience');

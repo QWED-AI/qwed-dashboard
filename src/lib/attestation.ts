@@ -141,6 +141,8 @@ export interface Decoded {
 // its claims mean is not known here. 1.0 is what servers before 15.0.0 sign.
 const V1_0 = '1.0';
 const V1_1 = '1.1';
+/** How a 1.1 token says its proof_ref was computed, where it says so. */
+const PROOF_ENCODING = 'canonical-json-1';
 
 // Both as the server reads them: X.Y.Z with no leading zero, and an
 // organisation's number, with nothing before or after.
@@ -188,8 +190,11 @@ function formatItems(qwed: Obj, stored: StoredFacts): AttestationItem[] {
     const detail = 'Version 1.0, which does not state the QWED version that decided the result or the organisation it was issued to.';
     return [{ id: 'format', label, state: 'pass', detail }];
   }
-  const encoding = str(qwed.proof_encoding);
-  const proof = encoding === null ? 'It does not state how the proof_ref was computed.' : `The proof_ref was computed as ${encoding}.`;
+  // Another encoding does not make another format (qwed-verification
+  // attestation_formats.py), so it is named, and fails nothing.
+  let proof = 'It does not state how the proof_ref was computed.';
+  if (qwed.proof_encoding === PROOF_ENCODING) proof = `The proof_ref was computed as ${PROOF_ENCODING}.`;
+  else if ('proof_encoding' in qwed) proof = `It says the proof_ref was computed as ${JSON.stringify(qwed.proof_encoding)}, which the dashboard does not know.`;
   return [
     { id: 'format', label, state: 'pass', detail: `Version 1.1. ${proof}` },
     audienceItem(str(qwed.audience), stored.organisationId),
