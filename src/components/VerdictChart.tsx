@@ -43,10 +43,10 @@ const FILL: Record<Key, string> = {
   verified: 'var(--v-ok-fill)',
   unverifiable: 'var(--v-un)',
   blocked: 'var(--v-bad)',
-  none: 'var(--v-none)',
+  none: 'transparent',
   admitted: 'var(--v-ok-fill)',
   denied: 'var(--v-bad)',
-  noAdmission: 'var(--v-none)',
+  noAdmission: 'transparent',
 };
 
 // The ledger filter for each series (#90), read by the same rule the counts are.

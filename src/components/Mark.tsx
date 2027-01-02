@@ -1,5 +1,5 @@
 /**
- * The QWED mark, drawn in the current colour (the ember accent in the brand
+ * The QWED mark, drawn in the current colour (the cobalt accent in the brand
  * tile). Each stroke has pathLength 1, so the login page can draw it in.
  */
 export function Mark({ width = 28 }: Readonly<{ width?: number }>) {

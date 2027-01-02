@@ -192,12 +192,12 @@ select {
   background: var(--un);
 }
 .status.down {
-  background: var(--bad-soft);
+  background: var(--bad);
   box-shadow: none;
-  color: var(--bad);
+  color: var(--on-bad);
 }
 .status.down .dot {
-  background: var(--bad);
+  background: var(--on-bad);
 }
 .server-note {
   margin: 16px 24px 0;
@@ -401,7 +401,7 @@ select {
   background: var(--hover);
   text-decoration: none;
 }
-/* The open screen: light grey, with an ember edge. */
+/* The open screen: light grey, with a cobalt edge. */
 .nav.active {
   color: var(--ink);
   background: var(--sel);
@@ -624,6 +624,8 @@ a.btn {
   box-shadow: none;
 }
 .tag.sev-critical {
+  background: var(--bad);
+  color: var(--on-bad);
   font-weight: 600;
 }
 .kbd {
@@ -717,7 +719,7 @@ a.btn {
   color: var(--bad);
 }
 
-/* The chip's ground says what happens next, as on qwedai.tech: solid green
+/* The chip's ground says what happens next, as on qwedai.tech: solid cobalt
    goes ahead (ADMIT), hatched is stopped (DENY), dashed is held (no
    admission). The dot and the words still say the verdict, so colour is
    never the only cue. */
@@ -731,7 +733,7 @@ a.btn {
 .chip.st-go .none {
   color: rgba(255, 255, 255, 0.86);
 }
-/* On the green ground each dot turns white but keeps its verdict's shape:
+/* On the cobalt ground each dot turns white but keeps its verdict's shape:
    solid for VERIFIED and BLOCKED, hollow for UNVERIFIABLE and none. */
 .chip.st-go .d-VERIFIED,
 .chip.st-go .d-BLOCKED {
@@ -1197,6 +1199,11 @@ a.btn {
 .vc-seg[data-k='admitted'] {
   box-shadow: inset 0 0 0 1px var(--v-ok);
 }
+/* Nothing recorded: an empty box, as its swatch is. */
+.vc-seg[data-k='none'],
+.vc-seg[data-k='noAdmission'] {
+  box-shadow: inset 0 0 0 1.5px var(--v-none);
+}
 .overview {
   display: flex;
   flex-direction: column;
@@ -1643,7 +1650,7 @@ a.btn {
   background: var(--go);
 }
 .bars-deny .bars-track span {
-  background: var(--accent);
+  background: var(--v-bad);
 }
 /* In the narrow attention card the button sits under its text. */
 .attn.compact li {
@@ -1847,7 +1854,7 @@ a.btn {
 }
 .mark.fail {
   background: var(--bad);
-  color: #ffffff;
+  color: var(--on-bad);
 }
 .mark.unknown {
   background: var(--sunk);
@@ -1924,6 +1931,8 @@ a.btn {
 .alert {
   border-radius: var(--r-3);
   background: var(--bad-soft);
+  /* The line sets an error apart from a note, which has the grey one. */
+  box-shadow: inset 0 0 0 1px var(--bad);
   padding: 11px 13px;
   font-size: 13px;
   color: var(--ink);

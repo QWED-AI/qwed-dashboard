@@ -4,6 +4,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+- **The site's blues** (#121). The accent, the mark and the favicon are cobalt, as on qwedai.tech. No state is green, amber or red any more: what went ahead or passed is cobalt, and what was stopped or failed is navy, off-white in the dark theme. Each state keeps its word and its own shape or fill. In the chart, records with no verdict or no admission are an empty box, as in its legend.
 - **Rebuild the proof_ref** (#120), on the Record, with qwed-verification 16.0.0 or later. The record shows the evidence its proof_ref is the SHA-256 of, and a check computes that hash in the browser and compares the two. A match says this evidence is what the proof_ref commits to, not that the verdict is right. Where there is no evidence, the record says why. Its details also list the engine versions the server ran with.
 - **Audit checkpoint** (#119), on the Overview, with qwed-verification 16.0.0 or later. It gets a signed note of the audit chain's newest entry to download and keep, and asks the server whether the trail still holds a kept one. That shows when the newest entries were removed, which the whole-chain check cannot. A file that is not a checkpoint is refused before anything is sent.
 - **A late answer no longer signs out the wrong session.** When a request from a session that had ended was refused after someone else signed in on the same tab, the new session was signed out too.
