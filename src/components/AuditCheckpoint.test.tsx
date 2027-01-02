@@ -130,7 +130,7 @@ it.each([
 
   answer(json({ detail: 'Invalid or expired token' }, 401));
   await new Promise((resolve) => setTimeout(resolve, 50));
-  expect(screen.queryByRole('button', { name: 'Leave' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Leave' })).toBeTruthy();
   expect(sessionStorage.getItem(SESSION_KEY)).not.toBeNull();
 });
 
