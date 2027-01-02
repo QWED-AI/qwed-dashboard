@@ -526,6 +526,36 @@ a.btn {
   color: var(--muted);
   line-height: 1.5;
 }
+/* A file field whose button looks like .btn-sm. The browser's "No file chosen"
+   is hidden: the choice is acted on at once and then cleared, so it would
+   still say so after a file was checked. */
+.file {
+  align-self: flex-start;
+  max-width: 100%;
+  border-radius: var(--r-2);
+  font-size: 0;
+}
+.file::file-selector-button {
+  height: 32px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--raise);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.file:hover::file-selector-button {
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
+.file:disabled::file-selector-button {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .search {
   display: flex;
   align-items: center;

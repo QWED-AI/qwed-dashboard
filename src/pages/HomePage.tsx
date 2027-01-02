@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { ApiKeyItem, Verdict } from '../api/types';
 import { ActivitySummaryCard } from '../components/ActivitySummary';
+import { AuditCheckpoint } from '../components/AuditCheckpoint';
 import { ChainTrail } from '../components/ChainTrail';
 import { Icon } from '../components/Icon';
 import { RecordTable } from '../components/RecordTable';
@@ -593,6 +594,7 @@ function ServerCards() {
     <>
       <ActivitySummaryCard />
       <ChainTrail />
+      <AuditCheckpoint />
       <SecurityCard />
     </>
   );

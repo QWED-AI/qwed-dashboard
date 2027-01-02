@@ -88,3 +88,37 @@ export async function signContextToken(
   );
   return `${h}.${p}.${b64url(sig)}`;
 }
+
+export const HEAD_HASH = 'a'.repeat(64);
+
+/**
+ * The server's answer to GET /audit/checkpoint (#119), with any header, claim
+ * or qwed claim of its token overridden, or any field beside it. The
+ * signature is filler: the server checks it, not the dashboard.
+ */
+export function checkpointAnswerOf({
+  header = {},
+  claims = {},
+  qwed = {},
+  beside = {},
+}: { header?: object; claims?: object; qwed?: object; beside?: object } = {}) {
+  const iat = Date.UTC(2027, 0, 2, 9, 30) / 1000;
+  const h = part({ alg: 'ES256', kid: 'k', typ: 'qwed-checkpoint+jwt', ...header });
+  const p = part({
+    iss: DID,
+    sub: HEAD_HASH,
+    iat,
+    exp: iat + 86_400,
+    jti: 'att_cp',
+    qwed: { version: '1.0', audience: 'org:1', head: { id: 42, entry_hash: HEAD_HASH }, entries: 40, ...qwed },
+    ...claims,
+  });
+  return {
+    checkpoint: `${h}.${p}.c2ln`,
+    audience: 'org:1',
+    head: { id: '42', entry_hash: HEAD_HASH },
+    entries: 40,
+    issued_at: iat,
+    ...beside,
+  };
+}
