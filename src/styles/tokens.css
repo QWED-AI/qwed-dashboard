@@ -1,9 +1,9 @@
 /* Colour, shape and type tokens, matched to qwedai.tech as it is now: a white
-   ground, neutral greys, hairlines, dark buttons and ember #C8461A as the one
-   accent. Green, amber and red only ever mean a state: verdicts and
-   admissions, severity, the server status pill, check results and error
-   alerts. The chart fills below were checked for colour-blind separation and
-   are unchanged. */
+   ground, neutral greys, hairlines, and cobalt #2A44E8 as the one accent.
+   There is no green, amber or red. What went ahead or passed is cobalt; what
+   was stopped or failed is navy, off-white in the dark theme. Every state also
+   has its word and its own shape or fill. tokens.test.ts checks the contrast
+   and that the two dark blocks agree. */
 
 :root {
   color-scheme: light;
@@ -18,33 +18,38 @@
   --line: #e4e4df;
   --line-strong: #d3d3cc;
   --hover: rgba(20, 20, 20, 0.04);
-  --accent: #c8461a;
-  --accent-text: #b03b13;
-  --accent-soft: #fbebe3;
+  --accent: #2a44e8;
+  --accent-text: #2a44e8;
+  --accent-soft: #e4e9ff;
   --sel: #efeeea;
-  --ok: #136b4f;
-  --ok-soft: #e2f2ea;
-  --un: #8f5600;
-  --bad: #b0231a;
-  --bad-soft: #fbeceb;
-  /* The site's dark button. */
-  --btn: #2e2e2c;
+  --ok: #2a44e8;
+  --ok-soft: #e4e9ff;
+  --un: #4a5074;
+  --bad: #1a2257;
+  --bad-soft: #e8e9f1;
+  /* Words and marks on a ground of --bad. */
+  --on-bad: #ffffff;
+  /* The site's navy button; light in the dark theme. */
+  --btn: #1a2257;
   --btn-text: #ffffff;
   --skel: #efeeea;
   --tile: #f4f4f1;
   --tile-hover: #efeeea;
-  /* Solid green for what goes ahead (ADMIT), with white text. */
-  --go: #136b4f;
+  /* Solid cobalt for what goes ahead (ADMIT), with white text. */
+  --go: #2a44e8;
+  /* Words and dots on it, in both themes. */
+  --on-go: #ffffff;
   /* A hairline, as the site draws its boxes. */
   --shadow: 0 0 0 1px #e4e4df;
-  /* Chart fills for the four stored verdicts, checked for colour-blind
-     separation against this surface; the dots keep their shapes as a second cue. */
-  --v-ok: #1f7a4a;
-  --v-un: #bf8418;
-  --v-bad: #a3241b;
-  --v-none: #7c8494;
+  /* Chart fills for the four stored verdicts. They are steps of one blue, so
+     they part by how light they are and by pattern, which colour blindness
+     leaves alone: hatched, mid blue, solid, and an empty box for none. */
+  --v-ok: #2a44e8;
+  --v-un: #6f83fb;
+  --v-bad: #1a2257;
+  --v-none: #8c8c85;
   /* What went ahead is hatched, as on the site's evidence chart: a second cue
-     beside the colour. It follows the theme's green and its soft ground. */
+     beside the colour. It follows the theme's blue and its soft ground. */
   --v-ok-fill: repeating-linear-gradient(135deg, var(--v-ok) 0 1.5px, var(--ok-soft) 1.5px 4px);
   --spark: #c9c9c2;
 
@@ -72,26 +77,27 @@
     --line: #26282a;
     --line-strong: #34373a;
     --hover: rgba(255, 255, 255, 0.04);
-    --accent: #e2531f;
-    --accent-text: #ff9a6b;
-    --accent-soft: #2a1710;
+    --accent: #8c9cff;
+    --accent-text: #a9b5ff;
+    --accent-soft: #1b2146;
     --sel: #1a1c1b;
-    --ok: #6fd2ac;
-    --ok-soft: #12261e;
-    --un: #f4c46e;
-    --bad: #ff867b;
-    --bad-soft: rgba(255, 134, 123, 0.12);
+    --ok: #a9b5ff;
+    --ok-soft: #1b2146;
+    --un: #c3ccff;
+    --bad: #f4f2ea;
+    --bad-soft: #2a2a27;
+    --on-bad: #0f1110;
     --btn: #dcdcd6;
     --btn-text: #0f1110;
     --skel: #1a1c1b;
     --tile: #151716;
     --tile-hover: #1a1c1b;
-    --go: #1f6b57;
+    --go: #3f58f5;
     --shadow: 0 0 0 1px #26282a;
-    --v-ok: #1f7b4c;
-    --v-un: #bd8a2f;
-    --v-bad: #c23d33;
-    --v-none: #7a8292;
+    --v-ok: #8c9cff;
+    --v-un: #4a62f4;
+    --v-bad: #f4f2ea;
+    --v-none: #7a7a74;
     --spark: #34373a;
   }
 }
@@ -108,25 +114,26 @@
   --line: #26282a;
   --line-strong: #34373a;
   --hover: rgba(255, 255, 255, 0.04);
-  --accent: #e2531f;
-  --accent-text: #ff9a6b;
-  --accent-soft: #2a1710;
+  --accent: #8c9cff;
+  --accent-text: #a9b5ff;
+  --accent-soft: #1b2146;
   --sel: #1a1c1b;
-  --ok: #6fd2ac;
-  --ok-soft: #12261e;
-  --un: #f4c46e;
-  --bad: #ff867b;
-  --bad-soft: rgba(255, 134, 123, 0.12);
+  --ok: #a9b5ff;
+  --ok-soft: #1b2146;
+  --un: #c3ccff;
+  --bad: #f4f2ea;
+  --bad-soft: #2a2a27;
+  --on-bad: #0f1110;
   --btn: #dcdcd6;
   --btn-text: #0f1110;
   --skel: #1a1c1b;
   --tile: #151716;
   --tile-hover: #1a1c1b;
-  --go: #1f6b57;
+  --go: #3f58f5;
   --shadow: 0 0 0 1px #26282a;
-  --v-ok: #1f7b4c;
-  --v-un: #bd8a2f;
-  --v-bad: #c23d33;
-  --v-none: #7a8292;
+  --v-ok: #8c9cff;
+  --v-un: #4a62f4;
+  --v-bad: #f4f2ea;
+  --v-none: #7a7a74;
   --spark: #34373a;
 }
