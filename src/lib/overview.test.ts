@@ -21,7 +21,7 @@ import { parseResult, type LedgerRecord } from './result';
 
 const rec = (createdAt: string, verdict: Verdict | null, domain = 'MATH', admission?: string): LedgerRecord => {
   const result = parseResult(JSON.stringify({ status: verdict ?? 'SAT', ...(admission ? { admission } : {}) }));
-  return { id: createdAt, query: 'q', domain, createdAt, apiKeyId: null, latencyMs: null, result, raw: '' };
+  return { id: createdAt, query: 'q', domain, createdAt, apiKeyId: null, latencyMs: null, verifierVersion: null, result, raw: '' };
 };
 
 describe('time to answer (#53)', () => {

@@ -4,6 +4,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+- **The attestation check reads the token's format** (#118). It knows formats 1.0 and 1.1, and refuses any other rather than saying it checks out. For a 1.1 token, which qwed-verification signs since 15.0.0, it also compares the organisation the token was issued to with yours, and the QWED version that decided the result with the record's. A 1.0 token states neither, and its check is as before.
 - **Sample-only builds.** A build with `VITE_SAMPLE_ONLY=true` offers the sample data only. Its sign-in page has no sign-in form and no link to create an owner, and the session refuses a sign-in. The hosted preview at https://demo.qwedai.tech is built so, from a new `netlify.toml`. Local and self-hosted builds are unchanged.
 
 ## [0.2.0]

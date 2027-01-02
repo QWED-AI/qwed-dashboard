@@ -305,6 +305,8 @@ export interface LedgerRecord {
    * measure. A server before #528 sends a fixed 0, so 0 counts as not measured.
    */
   latencyMs: number | null;
+  /** The QWED version that wrote the row, or null when it was not recorded. */
+  verifierVersion: string | null;
   result: ParsedResult;
   raw: string;
 }
@@ -330,6 +332,7 @@ export function toRecord(log: AuditLog): LedgerRecord {
     // An empty id names no key: read it as none, as every count and filter does (#90).
     apiKeyId: log.api_key_id === '' ? null : log.api_key_id,
     latencyMs: typeof log.latency_ms === 'number' && Number.isFinite(log.latency_ms) && log.latency_ms > 0 ? log.latency_ms : null,
+    verifierVersion: log.verifier_version || null,
     result,
     raw: log.verification_result,
   };

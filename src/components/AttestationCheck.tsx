@@ -12,7 +12,7 @@ import { KeysUnavailable, keysError, SignatureReport } from './SignatureReport';
  * no credential: an attestation is meant to be checked by anyone it reaches.
  */
 export function AttestationCheck({ record }: Readonly<{ record: LedgerRecord }>) {
-  const { api } = useSession();
+  const { api, user } = useSession();
   const token = record.result.attestation;
   const check = useMutation({
     mutationFn: async () => {
@@ -31,6 +31,8 @@ export function AttestationCheck({ record }: Readonly<{ record: LedgerRecord }>)
           verdict: record.result.verdict,
           proofRef: record.result.proofRef,
           admissionWord: record.result.admissionStored ?? record.result.admission,
+          verifierVersion: record.verifierVersion,
+          organisationId: user?.org_id ?? null,
           translatedExpression: record.result.translatedExpression,
         },
         Date.now() / 1000,
