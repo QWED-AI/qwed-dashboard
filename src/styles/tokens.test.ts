@@ -55,29 +55,44 @@ describe.each([
 });
 
 describe('the colours written in the styles', () => {
-  /** Every colour literal, as its channels: in a gradient or a shadow too. */
-  function literals(source: string): { text: string; rgb: number[] }[] {
+  /** Every colour literal, as its channels, or null for an rgb() not in whole numbers: in a gradient or a shadow too. */
+  function literals(source: string): { text: string; rgb: number[] | null }[] {
     const code = source.replaceAll(/\/\*[\s\S]*?\*\//g, '');
     const hex = [...code.matchAll(/#[0-9a-f]{3,8}\b/gi)].map(([text]) => {
       const short = text.length < 7;
       const full = short ? `#${[...text.slice(1, 4)].map((d) => d + d).join('')}` : text;
       return { text, rgb: channels(full) };
     });
-    const rgb = [...code.matchAll(/rgba?\((\d+)[,\s]+(\d+)[,\s]+(\d+)[^)]*\)/gi)].map(([text, r, g, b]) => ({
-      text,
-      rgb: [Number(r), Number(g), Number(b)],
-    }));
+    const rgb = [...code.matchAll(/rgba?\([^)]*\)/gi)].map(([text]) => {
+      const m = /^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)\s*(?:[,/][^)]*)?\)$/i.exec(text);
+      return { text, rgb: m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null };
+    });
     return [...hex, ...rgb];
   }
 
-  /** Near grey, or blue above the other two. */
-  function allowed([r = 0, g = 0, b = 0]: number[]): boolean {
+  /** Near grey, or blue above the other two. A colour that cannot be read is refused. */
+  function allowed(rgb: number[] | null): boolean {
+    if (!rgb) return false;
+    const [r = 0, g = 0, b = 0] = rgb;
     return Math.max(r, g, b) - Math.min(r, g, b) <= 12 || (b > r && b > g);
   }
 
   it('finds a green or a red wherever it stands', () => {
     const found = literals('a { background: linear-gradient(#f00 0, #2a44e8 1px); color: rgb(19 107 79 / 0.5); }');
     expect(found.filter((c) => !allowed(c.rgb)).map((c) => c.text)).toEqual(['#f00', 'rgb(19 107 79 / 0.5)']);
+  });
+
+  it.each([
+    'rgb(100% 0% 0%)', 'rgb( 255 0 0)', 'rgb(255.0 0 0)', 'RGB(255, 0, 0)', 'rgba(255,0,0,.5)', 'rgb(\n255 0 0)',
+    'rgb(+255 0 0)', 'rgb(2.55e2 0 0)', 'rgb(none 0 0)', 'rgb(var(--x) / 1)', 'rgb(from #fff r 0 0)', '#F00F', '#ff0000ff',
+  ])('refuses %j', (colour) => {
+    expect(literals(`a { color: ${colour}; }`).some((c) => !allowed(c.rgb))).toBe(true);
+  });
+
+  it.each(['rgb( 42 68 232 )', 'rgba(20, 20, 20, 0.04)', 'rgb(42 68 232 / 50%)', '#fff'])('takes %j', (colour) => {
+    const found = literals(`a { color: ${colour}; }`);
+    expect(found).toHaveLength(1);
+    expect(found.every((c) => allowed(c.rgb))).toBe(true);
   });
 
   it.each([
