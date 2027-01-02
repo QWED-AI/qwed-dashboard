@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ComponentType } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { checkpointAnswerOf } from '../test/attest';
 import { LIVE_TOKEN, renderApp, SESSION_KEY } from '../test/render';
+import { useSession } from '../auth/session';
+import { ActivitySummaryCard } from './ActivitySummary';
 import { AuditCheckpoint } from './AuditCheckpoint';
+import { ChainTrail } from './ChainTrail';
 
 afterEach(() => {
   cleanup();
@@ -97,6 +101,39 @@ describe('getting a checkpoint (#119)', () => {
   });
 });
 
+/** Shows the card only while signed in, as the app does, with a way out and in again. */
+function SignedInOnly({ card: Card }: Readonly<{ card: ComponentType }>) {
+  const { token, signOut, signInDemo } = useSession();
+  return token ? (
+    <>
+      <button type="button" onClick={signOut}>Leave</button>
+      <Card />
+    </>
+  ) : (
+    <button type="button" onClick={() => void signInDemo()}>Return</button>
+  );
+}
+
+it.each([
+  ['Get a checkpoint', AuditCheckpoint],
+  ['Check the whole chain', ChainTrail],
+  ['Load the 90-day summary', ActivitySummaryCard],
+])('a late 401 to "%s" does not sign out the next session', async (button, Card) => {
+  let answer: (r: Response) => void = () => {};
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))));
+  const user = userEvent.setup();
+  renderApp(<SignedInOnly card={Card} />, { live: true });
+  await user.click(await screen.findByRole('button', { name: button }));
+  await user.click(screen.getByRole('button', { name: 'Leave' }));
+  await user.click(screen.getByRole('button', { name: 'Return' }));
+  await screen.findByRole('button', { name: 'Leave' });
+
+  answer(json({ detail: 'Invalid or expired token' }, 401));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(screen.queryByRole('button', { name: 'Leave' })).toBeTruthy();
+  expect(sessionStorage.getItem(SESSION_KEY)).not.toBeNull();
+});
+
 describe('checking a kept checkpoint (#119)', () => {
   it('sends the token and when it was made, and says it holds', async () => {
     const fetchMock = serve(json({ holds: true, reason: null, trail_verifies: true }));
@@ -142,6 +179,13 @@ describe('checking a kept checkpoint (#119)', () => {
     await userEvent.setup().upload(c.getByLabelText('Check a kept checkpoint'), kept({}));
     expect(await c.findByRole('alert')).toBeTruthy();
     expect(c.queryByText('The trail still holds this checkpoint.')).toBeNull();
+  });
+
+  it.each([null, [], 'yes', 1])('says it could not read the answer %j', async (body) => {
+    serve(json(body));
+    const c = await check(kept());
+    expect(await c.findByText('The server’s answer could not be read.')).toBeTruthy();
+    expect(c.getByText(/^The server did not check the chain/)).toBeTruthy();
   });
 
   it.each([404, 405])('names the release an older server needs (%i)', async (status) => {

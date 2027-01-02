@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CheckpointCheck } from '../api/types';
 import { checkpointAnswerOf, HEAD_HASH } from '../test/attest';
-import { checkpointAnswer, DETAILS_DIFFER, MAX_FILE_BYTES, NOT_A_CHECKPOINT, readCheckpoint, readCheckpointFile, trailAnswer, type ReadCheckpoint } from './checkpoint';
+import { checkpointAnswer, DETAILS_DIFFER, MAX_FILE_BYTES, NOT_A_CHECKPOINT, readCheckpoint, readCheckpointFile, type ReadCheckpoint } from './checkpoint';
 
 const READ = readCheckpoint(checkpointAnswerOf()) as ReadCheckpoint;
 const fileOf = (text: string) => new File([text], 'kept.json', { type: 'application/json' });
@@ -75,11 +74,11 @@ describe('readCheckpointFile', () => {
 });
 
 describe('checkpointAnswer', () => {
-  const say = (answer: unknown) => checkpointAnswer(answer as CheckpointCheck, READ);
+  const say = (answer: unknown) => checkpointAnswer(answer, READ);
 
   it('says it holds only for a true answer with no reason', () => {
     expect(say({ holds: true, reason: null }).headline).toBe('The trail still holds this checkpoint.');
-    for (const answer of [{}, { holds: 'true', reason: null }, { holds: 1, reason: null }, { holds: null, reason: null }, { holds: true }, { holds: true, reason: 'checkpoint_invalid' }]) {
+    for (const answer of [null, undefined, [], 'true', {}, { holds: 'true', reason: null }, { holds: 1, reason: null }, { holds: null, reason: null }, { holds: true }, { holds: true, reason: 'checkpoint_invalid' }]) {
       expect(say(answer).headline).toBe('The server’s answer could not be read.');
     }
   });
@@ -98,8 +97,9 @@ describe('checkpointAnswer', () => {
   });
 
   it('says whether the chain verifies only for a true or false answer', () => {
-    expect(trailAnswer(true)).toBe('Every entry in the chain verifies now.');
-    expect(trailAnswer(false)).toMatch(/^Not every entry/);
-    for (const v of [null, undefined, 'true', 1]) expect(trailAnswer(v)).toMatch(/^The server did not check/);
+    const trail = (trail_verifies: unknown) => say({ holds: true, reason: null, trail_verifies }).trail;
+    expect(trail(true)).toBe('Every entry in the chain verifies now.');
+    expect(trail(false)).toMatch(/^Not every entry/);
+    for (const v of [null, undefined, 'true', 1]) expect(trail(v)).toMatch(/^The server did not check/);
   });
 });

@@ -10,7 +10,10 @@ const retry = (count: number, err: unknown) =>
 // An older server answers a route that takes only API keys with 401
 // "Missing x-api-key header" (see sessionNotAccepted): the session has not
 // ended, so that one does not sign the user out.
-function useSignOutOn401(error: unknown, signOut: () => void) {
+//
+// It runs as an effect, so only for a screen still shown: a 401 that arrives
+// after its user signed out must not sign out whoever signed in next.
+export function useSignOutOn401(error: unknown, signOut: () => void) {
   useEffect(() => {
     if (error instanceof ApiError && error.status === 401 && !sessionNotAccepted(error)) signOut();
   }, [error, signOut]);

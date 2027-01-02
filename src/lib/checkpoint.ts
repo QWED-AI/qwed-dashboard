@@ -1,4 +1,4 @@
-import type { AuditCheckpoint, CheckpointCheck } from '../api/types';
+import type { AuditCheckpoint } from '../api/types';
 import { decode, isObj, seconds, str } from './attestation';
 import { downloadFile } from './download';
 
@@ -85,19 +85,24 @@ export function downloadCheckpoint(answer: AuditCheckpoint, read: ReadCheckpoint
   downloadFile([`${JSON.stringify(answer, null, 2)}\n`], 'application/json', `qwed-checkpoint-entry-${read.entryId}-${day}.json`);
 }
 
-/** What the server answered about a checkpoint, in words. */
-export function checkpointAnswer(answer: CheckpointCheck, read: ReadCheckpoint): { headline: string; detail: string } {
+/** What the server answered about a checkpoint, in words. An answer that is not an object says nothing. */
+export function checkpointAnswer(answer: unknown, read: ReadCheckpoint): { headline: string; detail: string; trail: string } {
+  const said = isObj(answer) ? answer : {};
+  return { ...holdsAnswer(said.holds, said.reason, read), trail: trailAnswer(said.trail_verifies) };
+}
+
+function holdsAnswer(holds: unknown, reason: unknown, read: ReadCheckpoint): { headline: string; detail: string } {
   const upTo = `${read.entries} ${read.entries === 1 ? 'entry' : 'entries'}`;
-  if (answer.holds === true && answer.reason === null) {
+  if (holds === true && reason === null) {
     return {
       headline: 'The trail still holds this checkpoint.',
       detail: `Record ${read.entryId} is there and unchanged, with ${upTo} up to it, as when the checkpoint was made. Entries written since are not part of it.`,
     };
   }
-  if (answer.holds !== false) {
+  if (holds !== false) {
     return { headline: 'The server’s answer could not be read.', detail: 'It does not say whether the trail holds this checkpoint.' };
   }
-  switch (answer.reason) {
+  switch (reason) {
     case 'checkpoint_head_missing_or_changed':
       return {
         headline: 'The trail does not hold this checkpoint.',
@@ -121,13 +126,13 @@ export function checkpointAnswer(answer: CheckpointCheck, read: ReadCheckpoint):
     default:
       return {
         headline: 'The trail does not hold this checkpoint.',
-        detail: `The server’s reason: ${typeof answer.reason === 'string' ? answer.reason : 'none given'}.`,
+        detail: `The server’s reason: ${typeof reason === 'string' ? reason : 'none given'}.`,
       };
   }
 }
 
 /** Whether every chained entry verifies now: the server's separate answer beside `holds`. */
-export function trailAnswer(verifies: unknown): string {
+function trailAnswer(verifies: unknown): string {
   if (verifies === true) return 'Every entry in the chain verifies now.';
   if (verifies === false) return 'Not every entry in the chain verifies now. Check the whole chain to see which.';
   return 'The server did not check the chain’s entries for this answer.';

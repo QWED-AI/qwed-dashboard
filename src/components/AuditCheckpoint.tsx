@@ -2,10 +2,9 @@ import { useMutation } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { ApiError } from '../api/http';
 import { useSession } from '../auth/session';
-import { checkpointAnswer, downloadCheckpoint, FileRefused, readCheckpoint, readCheckpointFile, trailAnswer } from '../lib/checkpoint';
+import { checkpointAnswer, downloadCheckpoint, FileRefused, readCheckpoint, readCheckpointFile } from '../lib/checkpoint';
 import { formatUtcLong } from '../lib/format';
-import { describeError } from '../lib/useAuthedQuery';
-import { signOutOnExpiredSession } from './ChainTrail';
+import { describeError, useSignOutOn401 } from '../lib/useAuthedQuery';
 
 /** A server's answer that is not a checkpoint, so none is offered to keep. */
 class AnswerRefused extends Error {}
@@ -47,7 +46,6 @@ const timeOf = (issuedAt: number) => formatUtcLong(new Date(issuedAt * 1000).toI
  */
 export function AuditCheckpoint() {
   const { api, token, signOut } = useSession();
-  const onError = (err: unknown) => signOutOnExpiredSession(err, signOut);
   const get = useMutation({
     mutationFn: async (session: string) => {
       const answer = await api.getCheckpoint(session);
@@ -55,7 +53,6 @@ export function AuditCheckpoint() {
       if (typeof read === 'string') throw new AnswerRefused(read);
       return { answer, read };
     },
-    onError,
   });
   const check = useMutation({
     mutationFn: async ({ session, file }: { session: string; file: File }) => {
@@ -63,8 +60,9 @@ export function AuditCheckpoint() {
       // Checked as of when it was made, so one past its expiry still can be.
       return { read, answer: await api.checkCheckpoint(session, read.token, read.issuedAt) };
     },
-    onError,
   });
+  useSignOutOn401(get.error, signOut);
+  useSignOutOn401(check.error, signOut);
   const made = get.data;
   const found = check.data && checkpointAnswer(check.data.answer, check.data.read);
 
@@ -126,7 +124,7 @@ export function AuditCheckpoint() {
         <div aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <Strong>{found.headline}</Strong>
           <p className="sub">{found.detail}</p>
-          <p className="sub">{trailAnswer(check.data.answer.trail_verifies)}</p>
+          <p className="sub">{found.trail}</p>
           <p className="hint" style={{ margin: 0 }}>
             Checkpoint made {timeOf(check.data.read.issuedAt)}.
           </p>

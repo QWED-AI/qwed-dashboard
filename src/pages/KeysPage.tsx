@@ -6,7 +6,7 @@ import { useSession } from '../auth/session';
 import { Icon } from '../components/Icon';
 import { Shell } from '../components/Shell';
 import { DAY, formatRelative, formatUtcLong, parseUtc } from '../lib/format';
-import { describeError, useAuthedQuery } from '../lib/useAuthedQuery';
+import { describeError, useAuthedQuery, useSignOutOn401 } from '../lib/useAuthedQuery';
 import { mist } from '../lib/mist';
 
 const NAME_MAX = 80;
@@ -130,12 +130,6 @@ export function KeysPage() {
   const [copyFailed, setCopyFailed] = useState(false);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
 
-  // A server before #505 refuses the session for rotation with a 401: that is
-  // not the end of the session.
-  const onAuthError = (err: unknown) => {
-    if (err instanceof ApiError && err.status === 401 && !sessionNotAccepted(err)) signOut();
-  };
-
   function showOnce(key: OneTimeKey) {
     setCreated(key);
     setCopied(false);
@@ -149,7 +143,6 @@ export function KeysPage() {
       setName('');
       void keys.refetch();
     },
-    onError: onAuthError,
   });
 
   const revoke = useMutation({
@@ -160,7 +153,6 @@ export function KeysPage() {
       setCreated((c) => (c?.id === id ? null : c));
       void keys.refetch();
     },
-    onError: onAuthError,
   });
 
   const rotate = useMutation({
@@ -172,7 +164,6 @@ export function KeysPage() {
       void keys.refetch();
     },
     onError: (err, key) => {
-      onAuthError(err);
       // A key already gone drops off the list, and its shown secret, if any, no longer works.
       if (err instanceof ApiError && err.status === 404) {
         setCreated((c) => (c?.id === key.id ? null : c));
@@ -180,6 +171,9 @@ export function KeysPage() {
       }
     },
   });
+  useSignOutOn401(create.error, signOut);
+  useSignOutOn401(revoke.error, signOut);
+  useSignOutOn401(rotate.error, signOut);
 
   // One full key can be shown, and the server shows it only once. While one
   // is shown and not yet saved, nothing may replace it, except rotating that
