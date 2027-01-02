@@ -30,8 +30,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     test: {
-      // Vitest empties CSS files unless told not to; tokens.test.ts reads this one.
-      css: { include: /tokens\.css/ },
+      // Vitest empties CSS files unless told not to; tokens.test.ts reads these.
+      css: { include: /src[\\/]styles[\\/]/ },
       // Logic tests run in Node. Component tests opt into a DOM with a
       // `@vitest-environment jsdom` comment at the top of the file.
       environment: 'node',

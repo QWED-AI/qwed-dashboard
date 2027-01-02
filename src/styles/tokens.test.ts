@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import app from './app.css?raw';
 import css from './tokens.css?raw';
 
 /** The custom properties of the block that starts with `head`. */
@@ -39,13 +40,9 @@ describe.each([
   it.each([
     ['ink', 'canvas'], ['text', 'canvas'], ['muted', 'canvas'], ['ink', 'bad-soft'],
     ['accent-text', 'canvas'], ['ok', 'canvas'], ['ok', 'ok-soft'], ['un', 'sunk'],
-    ['bad', 'canvas'], ['bad', 'bad-soft'], ['on-bad', 'bad'], ['btn-text', 'btn'],
+    ['bad', 'canvas'], ['bad', 'bad-soft'], ['on-bad', 'bad'], ['on-go', 'go'], ['btn-text', 'btn'],
   ])('reads %s on %s', (words, ground) => {
     expect(contrast(t[words], t[ground])).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('reads white on the ADMIT chip', () => {
-    expect(contrast('#ffffff', t.go)).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(['accent', 'go', 'v-ok', 'v-un', 'v-bad', 'v-none'])('shows %s against the card', (mark) => {
@@ -55,14 +52,42 @@ describe.each([
   it('parts the chart’s two solid fills by lightness, which colour blindness leaves alone', () => {
     expect(contrast(t['v-un'], t['v-bad'])).toBeGreaterThanOrEqual(3);
   });
+});
 
-  it('has no green, amber or red', () => {
-    for (const [name, value] of Object.entries(t)) {
-      if (!/^#[0-9a-f]{6}$/.test(value)) continue;
-      const [r = 0, g = 0, b = 0] = channels(value);
-      // Either near grey, or blue above the other two.
-      const grey = Math.max(r, g, b) - Math.min(r, g, b) <= 12;
-      expect(grey || (b > r && b > g), `--${name}: ${value}`).toBe(true);
-    }
+describe('the colours written in the styles', () => {
+  /** Every colour literal, as its channels: in a gradient or a shadow too. */
+  function literals(source: string): { text: string; rgb: number[] }[] {
+    const code = source.replaceAll(/\/\*[\s\S]*?\*\//g, '');
+    const hex = [...code.matchAll(/#[0-9a-f]{3,8}\b/gi)].map(([text]) => {
+      const short = text.length < 7;
+      const full = short ? `#${[...text.slice(1, 4)].map((d) => d + d).join('')}` : text;
+      return { text, rgb: channels(full) };
+    });
+    const rgb = [...code.matchAll(/rgba?\((\d+)[,\s]+(\d+)[,\s]+(\d+)[^)]*\)/gi)].map(([text, r, g, b]) => ({
+      text,
+      rgb: [Number(r), Number(g), Number(b)],
+    }));
+    return [...hex, ...rgb];
+  }
+
+  /** Near grey, or blue above the other two. */
+  function allowed([r = 0, g = 0, b = 0]: number[]): boolean {
+    return Math.max(r, g, b) - Math.min(r, g, b) <= 12 || (b > r && b > g);
+  }
+
+  it('finds a green or a red wherever it stands', () => {
+    const found = literals('a { background: linear-gradient(#f00 0, #2a44e8 1px); color: rgb(19 107 79 / 0.5); }');
+    expect(found.filter((c) => !allowed(c.rgb)).map((c) => c.text)).toEqual(['#f00', 'rgb(19 107 79 / 0.5)']);
+  });
+
+  it.each([
+    ['tokens.css', css],
+    ['app.css', app],
+  ])('has no green, amber or red in %s', (_name, source) => {
+    expect(literals(source).length).toBeGreaterThan(0);
+    expect(literals(source).filter((c) => !allowed(c.rgb)).map((c) => c.text)).toEqual([]);
+    // Written another way, a colour would pass unread.
+    const code = source.replaceAll(/\/\*[\s\S]*?\*\//g, '');
+    expect(code).not.toMatch(/\b(?:hsla?|hwb|lab|lch|oklab|oklch|color)\(|:[^;{}]*\b(?:red|green|lime|orange|amber|gold|yellow|crimson|tomato)\b/i);
   });
 });

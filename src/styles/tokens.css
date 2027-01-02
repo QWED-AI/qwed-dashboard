@@ -37,6 +37,8 @@
   --tile-hover: #efeeea;
   /* Solid cobalt for what goes ahead (ADMIT), with white text. */
   --go: #2a44e8;
+  /* Words and dots on it, in both themes. */
+  --on-go: #ffffff;
   /* A hairline, as the site draws its boxes. */
   --shadow: 0 0 0 1px #e4e4df;
   /* Chart fills for the four stored verdicts. They are steps of one blue, so
